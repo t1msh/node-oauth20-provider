@@ -9,12 +9,11 @@ export const BODY_TOO_LARGE_STATUS = 413;
 export const IDENTITY_REQUIRED_STATUS = 401;
 
 export const NO_CACHE_HEADERS = Object.freeze({ 'Cache-Control': 'no-store', Pragma: 'no-cache' });
-// No form-action: browsers also check it against the redirects that follow a form
-// submission, so the decision's 302 to a client on another origin would be blocked.
-// The client's origin cannot always be listed (CSP has no IPv6 literal syntax), and
-// the client's own callback may redirect again.
-export const CONSENT_SECURITY_HEADERS = Object.freeze({
+export const CONSENT_PRIVACY_HEADERS = Object.freeze({
   ...NO_CACHE_HEADERS,
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
 });
+
+export const CSP_HEADER = 'Content-Security-Policy';
+// Chromium checks form-action on redirects after submission, including the client's callback.
+export const DEFAULT_CONSENT_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";

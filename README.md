@@ -676,6 +676,19 @@ npm run test:package
 npm run check
 ```
 
+Run the browser regression separately. The first command installs the
+matching headless Chromium binary. The second builds the example and runs
+the test against two loopback origins.
+
+```sh
+npx playwright install --only-shell chromium
+npm run test:browser
+```
+
+Chromium submits the real login and consent forms and reaches the client
+callback on approval, denial and an invalid scope. The approval case also
+redeems the code with PKCE. CI runs this check on Node.js 26.
+
 To prepare and verify an archive:
 
 ```sh
@@ -694,6 +707,8 @@ for the remote workflow and publication process.
 The same protocol, HTTP and isolation scenarios run in actual Node.js and Bun
 processes. SQLite tests use independent connections and real Node/Bun child
 processes against one file, and force an actual COMMIT failure to verify rollback.
+When running a single runtime suite, the cross-runtime SQLite race skips
+only if the other executable is missing. A failed runtime probe fails the test.
 Package checks install a tarball, compile a separate typed consumer fixture
 against its declarations and check all eleven public imports. They first load
 core, Fetch and storage adapters without framework peers or database drivers, then exercise Hapi/Fastify native

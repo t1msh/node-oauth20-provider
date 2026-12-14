@@ -1,13 +1,34 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createMemoryStore } from '../../storage/memory/store.ts';
-import { basic, browserQuery, fixture, issuer } from '../../../tests/fixtures/management.ts';
+import { basic, browserQuery, fixture, identity, issuer } from '../../../tests/fixtures/management.ts';
 import { fetchFlow, form, request } from '../../../tests/fixtures/fetch.ts';
 import { FORM_BODY_LIMIT } from '../shared/constants.ts';
 import { createFetchAdapter } from './index.ts';
 
 test('Fetch supports consent, PKCE, refresh, Bearer, introspection and revocation', async () => {
   await fetchFlow(createMemoryStore());
+});
+
+test('Fetch preserves the host consent CSP and enforces privacy headers', async () => {
+  const { core } = fixture();
+  const policy = "form-action 'self'; frame-ancestors 'none'";
+  const oauth = createFetchAdapter(core, { authorization: {
+    getIdentity() { return identity; },
+    renderConsent() {
+      return new Response('consent', { headers: {
+        'content-security-policy': policy, 'cache-control': 'public', 'referrer-policy': 'unsafe-url',
+      } });
+    },
+  } });
+  try {
+    const result = await oauth.fetch(new Request(issuer + 'authorize?' + browserQuery()));
+    assert.equal(result.status, 200);
+    assert.equal(result.headers.get('content-security-policy'), policy);
+    assert.equal(result.headers.get('cache-control'), 'no-store');
+    assert.equal(result.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(await result.text(), 'consent');
+  } finally { await core.close(); }
 });
 
 test('Fetch routes only enabled endpoints, supports HEAD metadata and preserves Bearer errors', async () => {

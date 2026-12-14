@@ -77,6 +77,23 @@ test('Hapi retains duplicate raw headers and form fields and returns safe payloa
   } finally { await f.close(); }
 });
 
+test('Hapi preserves the host consent CSP and enforces privacy headers', async () => {
+  const policy = "form-action 'self'; frame-ancestors 'none'";
+  const f = fixture({
+    renderConsent(_challenge, _request, h) {
+      return h.response('consent').header('Content-Security-Policy', policy)
+        .header('Cache-Control', 'public').header('Referrer-Policy', 'unsafe-url');
+    },
+  });
+  try {
+    const result = await f.inject(authorizationUrl());
+    assert.equal(result.statusCode, 200);
+    assert.equal(result.headers['content-security-policy'], policy);
+    assert.equal(result.headers['cache-control'], 'no-store');
+    assert.equal(result.headers['referrer-policy'], 'no-referrer');
+  } finally { await f.close(); }
+});
+
 test('native consent, PKCE, refresh and replay use host identity and preserve raw state', async () => {
   const f = fixture();
   try {

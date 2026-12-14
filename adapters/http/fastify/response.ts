@@ -1,7 +1,7 @@
 import { invalidBodyResponse, identityRequiredResponse } from '../shared/response.ts';
 import type { FastifyReply } from 'fastify';
 import type { HttpResponse } from 'oauth20-provider';
-import { CONSENT_SECURITY_HEADERS } from '../shared/constants.ts';
+import { CONSENT_PRIVACY_HEADERS, CSP_HEADER, DEFAULT_CONSENT_CSP } from '../shared/constants.ts';
 import { responseClosed } from './validation.ts';
 
 export function send(reply: FastifyReply, result: HttpResponse): void {
@@ -18,5 +18,6 @@ export function identityRequired(reply: FastifyReply): void {
 }
 
 export function consentHeaders(reply: FastifyReply): void {
-  reply.headers(CONSENT_SECURITY_HEADERS);
+  reply.headers(CONSENT_PRIVACY_HEADERS);
+  if (!reply.hasHeader(CSP_HEADER)) reply.header(CSP_HEADER, DEFAULT_CONSENT_CSP);
 }

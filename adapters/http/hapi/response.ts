@@ -1,7 +1,7 @@
 import { invalidBodyResponse, identityRequiredResponse } from '../shared/response.ts';
 import type { Lifecycle, Request, ResponseObject, ResponseToolkit } from '@hapi/hapi';
 import type { HttpResponse } from '../../../src/core/types.ts';
-import { CONSENT_SECURITY_HEADERS } from '../shared/constants.ts';
+import { CONSENT_PRIVACY_HEADERS, CSP_HEADER, DEFAULT_CONSENT_CSP } from '../shared/constants.ts';
 import type { HapiConsentValue } from './contracts.ts';
 import { bodyTooLarge, isNativeResponse, responseClosed } from './validation.ts';
 
@@ -26,6 +26,7 @@ export function payloadFailure(request: Request, h: ResponseToolkit, error?: Err
 export function consentResponse(h: ResponseToolkit, rendered: HapiConsentValue): ResponseObject {
   if (rendered instanceof Error) throw rendered;
   const response = isNativeResponse(rendered) ? rendered : rendered === null ? h.response() : h.response(rendered);
-  for (const [name, value] of Object.entries(CONSENT_SECURITY_HEADERS)) response.header(name, value);
+  for (const [name, value] of Object.entries(CONSENT_PRIVACY_HEADERS)) response.header(name, value);
+  response.header(CSP_HEADER, DEFAULT_CONSENT_CSP, { override: false });
   return response;
 }

@@ -191,6 +191,24 @@ attributes from authenticated host state. `getIdentity` returns an authenticated
 that identity. Host consent pages submit `transaction_id`, `csrf_token` and
 `decision=approve|deny` to the decision route.
 
+### Consent page policy
+
+The adapters set `Cache-Control: no-store`, `Pragma: no-cache` and
+`Referrer-Policy: no-referrer`. They preserve a host-supplied
+`Content-Security-Policy` header. Set it in middleware before the Express
+handler, in a Fastify hook, or on the response returned by the Fetch or
+Hapi consent renderer. Without a host policy the default is
+`default-src 'none'; frame-ancestors 'none'; base-uri 'none'`.
+
+A custom policy replaces the entire default. Include your own framing
+and base URL restrictions. Chromium can apply [form-action](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/form-action)
+to redirects after a form POST. A policy of `form-action 'self'` can block
+the registered callback on another origin. The default omits that directive.
+Keep form targets fixed, escape rendered values and test login and consent
+redirects with your actual policy.
+
+### Deadlines
+
 The deadline covers host hooks and the remaining core operation. Hapi and
 Express begin after body buffering; Fastify starts in the OAuth plugin's
 `onRequest` hook. Configure framework body/read timeouts in the host server.

@@ -32,6 +32,7 @@ const requestHeaders = { authorization: 'Basic ' + Buffer.from('client:secret').
 
 async function fixture(settings: {
   adapter?: ExpressMiddlewareOptions;
+  policy?: string;
   save?: AccessTokenStore['saveAccessToken'];
   getIdentity?: AuthorizationMiddlewareOptions['getIdentity'];
   renderConsent?: AuthorizationMiddlewareOptions['renderConsent'];
@@ -52,6 +53,11 @@ async function fixture(settings: {
   });
   await server.ready();
   const app = express();
+  const { policy } = settings;
+  if (policy) app.use(function hostPolicy(_request, response, next) {
+    response.set('Content-Security-Policy', policy);
+    next();
+  });
   const oauth = createExpressMiddleware(server, { operationTimeoutMs: 30, ...settings.adapter });
   app.post('/token', oauth.token);
   app.get('/authorize', oauth.authorization({
@@ -89,6 +95,19 @@ function assertDisconnectCancellation(reason: unknown): void {
     assert.match(reason.name, /^Operation(?:Cancelled|Timeout)Error$/);
   } else assert.equal(reason.name, 'OperationCancelledError');
 }
+
+test('Express preserves the consent CSP set by earlier middleware', async () => {
+  const policy = "form-action 'self'; frame-ancestors 'none'";
+  const app = await fixture({ policy, adapter: { operationTimeoutMs: 2000 } });
+  try {
+    const consent = await fetch(app.base + '/authorize?' + query());
+    assert.equal(consent.status, 200);
+    assert.equal(consent.headers.get('content-security-policy'), policy);
+    assert.equal(consent.headers.get('cache-control'), 'no-store');
+    assert.equal(consent.headers.get('referrer-policy'), 'no-referrer');
+    await consent.text();
+  } finally { await app.close(); }
+});
 
 test('Express bounds a hung context hook and never starts core persistence after its late result', async () => {
   const late = deferred<{ requestId: string }>();

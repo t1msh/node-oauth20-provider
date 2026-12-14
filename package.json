@@ -70,6 +70,8 @@
     "test": "npm run test:node",
     "test:node": "node --test tests/*.test.ts adapters/*/*/*.test.ts",
     "test:bun": "bun test ./tests ./adapters",
+    "pretest:browser": "npm run build",
+    "test:browser": "node --test tests/browser/oauth-redirects.ts",
     "test:package": "node scripts/package-smoke.ts",
     "start:node": "node examples/express/server.ts",
     "start:bun": "bun examples/express/server.ts",
@@ -113,6 +115,7 @@
     "fastify": "5.12.7",
     "joi": "18.3.1",
     "pg": "8.23.1",
+    "playwright": "1.66.0",
     "typescript": "7.0.2"
   },
   "repository": {

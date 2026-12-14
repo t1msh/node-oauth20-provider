@@ -27,7 +27,7 @@ function authorizationQuery(): string {
     code_challenge: createHash('sha256').update(verifier).digest('base64url') }).toString();
 }
 
-async function fixture(options: FastifyAdapterOptions = {}, tenantId?: string) {
+async function fixture(options: FastifyAdapterOptions = {}, tenantId?: string, policy?: string) {
   const contexts: RequestContext[] = [];
   const authorizationServer = createAuthorizationServer({ store: createMemoryStore(), resource,
     authorization: {}, refresh: {},
@@ -39,6 +39,9 @@ async function fixture(options: FastifyAdapterOptions = {}, tenantId?: string) {
     async authenticateClient(_client, candidate) { return candidate === secret; },
   });
   const app = Fastify();
+  if (policy) app.addHook('onRequest', async function hostPolicy(_request, reply) {
+    reply.header('Content-Security-Policy', policy);
+  });
   // A host parser must survive OAuth's scoped raw parser registration.
   app.addContentTypeParser(FORM, { parseAs: 'string' }, function hostParser(_request, body, done) {
     done(null, { hostParsed: true, body });
@@ -155,6 +158,18 @@ test('Fastify returns fixed OAuth errors, Basic/Bearer challenges and preserves 
     const unknown = await f.issue('grant_type=password');
     assert.equal(unknown.statusCode, 400);
     assert.equal(unknown.json().error, 'unsupported_grant_type');
+  } finally { await f.close(); }
+});
+
+test('Fastify preserves the consent CSP set by a host hook', async () => {
+  const policy = "form-action 'self'; frame-ancestors 'none'";
+  const f = await fixture({}, undefined, policy);
+  try {
+    const consent = await f.app.inject('/oauth/authorize?' + authorizationQuery());
+    assert.equal(consent.statusCode, 200);
+    assert.equal(consent.headers['content-security-policy'], policy);
+    assert.equal(consent.headers['cache-control'], 'no-store');
+    assert.equal(consent.headers['referrer-policy'], 'no-referrer');
   } finally { await f.close(); }
 });
 

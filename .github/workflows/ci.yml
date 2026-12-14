@@ -101,3 +101,8 @@ jobs:
           else
             npm run test:package
           fi
+      - name: Check cross-origin OAuth redirects in Chromium
+        if: matrix.node == '26' && matrix.bun == 'latest'
+        run: |
+          npx playwright install --with-deps --only-shell chromium
+          npm run test:browser

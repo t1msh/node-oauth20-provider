@@ -1,15 +1,6 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import type { Server } from 'node:http';
 import test from 'node:test';
-import { createDemoApp } from '../examples/express/app.ts';
-
-const password = 'http-demo-password';
-const redirectUri = 'https://client.example/callback?registered=kept';
-const verifier = 'a'.repeat(43);
-const codeChallenge = createHash('sha256').update(verifier).digest('base64url');
-const state = 'state + / ? & <script> 雪';
-const publicClient = 'http-demo-public';
+import { authorizationQuery, password, publicClient, redirectUri, startProvider, state, verifier } from './fixtures/authorization-http.ts';
 
 function hidden(html: string, name: string): string {
   const match = new RegExp(`name="${name}" value="([^"]+)"`).exec(html);
@@ -23,11 +14,6 @@ function cookie(response: Response): string {
   assert.match(value, /SameSite=Lax/i);
   return value.split(';')[0]!;
 }
-function authorizationQuery(overrides: Record<string, string> = {}): string {
-  return new URLSearchParams({ response_type: 'code', client_id: publicClient,
-    redirect_uri: redirectUri, scope: 'read', state, code_challenge: codeChallenge,
-    code_challenge_method: 'S256', ...overrides }).toString();
-}
 function form(body: URLSearchParams, session?: string): RequestInit {
   return { method: 'POST', redirect: 'manual', headers: {
     'content-type': 'application/x-www-form-urlencoded', ...(session ? { cookie: session } : {}),
@@ -35,28 +21,7 @@ function form(body: URLSearchParams, session?: string): RequestInit {
 }
 
 async function fixture(loginEnabled = true) {
-  const environment: Record<string, string | undefined> = {
-    DEMO_CLIENT_ID: 'http-demo', DEMO_CLIENT_SECRET: 'http-secret',
-    DEMO_USER_PASSWORD: loginEnabled ? password : undefined, DEMO_REDIRECT_URI: redirectUri,
-    OAUTH_SQLITE_PATH: undefined,
-  };
-  const previous = Object.fromEntries(Object.keys(environment).map(key => [key, process.env[key]]));
-  for (const [key, value] of Object.entries(environment)) {
-    if (value === undefined) delete process.env[key]; else process.env[key] = value;
-  }
-  let demo: Awaited<ReturnType<typeof createDemoApp>>;
-  try { demo = await createDemoApp(); } finally {
-    for (const [key, value] of Object.entries(previous)) {
-      if (value === undefined) delete process.env[key]; else process.env[key] = value;
-    }
-  }
-  const listener = await new Promise<Server>((resolve, reject) => {
-    const server = demo.app.listen(0, '127.0.0.1', error => error ? reject(error) : resolve(server));
-    server.once('error', reject);
-  });
-  const address = listener.address();
-  assert.ok(address && typeof address !== 'string');
-  const base = `http://127.0.0.1:${address.port}`;
+  const { base, close } = await startProvider(redirectUri, loginEnabled);
   return {
     base,
     async begin(query = authorizationQuery()) {
@@ -99,10 +64,7 @@ async function fixture(loginEnabled = true) {
     async decide(fields: Record<string, string>, session: string) {
       return fetch(base + '/decision', form(new URLSearchParams(fields), session));
     },
-    async close() {
-      await new Promise<void>((resolve, reject) => listener.close(error => error ? reject(error) : resolve()));
-      await demo.authorizationServer.close();
-    },
+    close,
   };
 }
 

@@ -14,6 +14,8 @@ the database tests. Unconfigured integrations are skipped locally.
 npm ci --ignore-scripts
 npm audit --audit-level=low
 npm run check:source
+npx playwright install --only-shell chromium
+npm run test:browser
 mkdir -p release
 npm pack --json --pack-destination release > release/pack.json
 archive="$(node scripts/check-package.ts release/pack.json)"
@@ -53,6 +55,8 @@ version and leave `publish` off for a rehearsal.
 3. All four Linux jobs download the same artifact and check its digest. Each
    runs source tests and installs the archive in an isolated application with
    the actual PostgreSQL and Redis services enabled.
+4. The Node 26 and latest Bun job also runs the Chromium redirect regression
+   against the Express example. It must pass before publishing.
 
 | Node.js | Bun |
 | --- | --- |

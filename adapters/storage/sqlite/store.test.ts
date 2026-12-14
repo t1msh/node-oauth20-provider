@@ -13,9 +13,12 @@ import { createSqliteStore } from './store.ts';
 
 const time = 3000;
 const worker = fileURLToPath(new URL('../../../tests/fixtures/sqlite-worker.ts', import.meta.url));
-// The cross-runtime race needs the other runtime on PATH; CI installs both.
-const otherRuntime = process.versions.bun ? 'node' : 'bun';
-const crossRuntimeTest = spawnSync(otherRuntime, ['--version'], { stdio: 'ignore' }).status === 0 ? test : test.skip;
+// Only an absent runtime is optional. Report launch failures and unsuccessful probes in the race test.
+const otherRuntime = process.versions.bun ? 'node' : process.env.BUN_BINARY ?? 'bun';
+const probe = spawnSync(otherRuntime, ['--version'], { stdio: 'ignore', timeout: 5000 });
+const missingRuntime = probe.error && 'code' in probe.error && probe.error.code === 'ENOENT';
+const crossRuntimeTest = missingRuntime ? test.skip : test;
+
 function transaction(change: Partial<AuthorizationTransaction> = {}): AuthorizationTransaction {
   return { transactionHash: 'transaction', version: 'transaction-version', csrfHash: 'csrf-hash',
     sessionHash: 'session-hash', subjectId: 'alice', clientId: 'client', tenantId: 'tenant',
@@ -327,6 +330,8 @@ test('two real processes consume one authorization code and commit replay revoca
 });
 
 crossRuntimeTest('Node.js and Bun processes race a refresh rotation against the same SQLite file', async () => {
+  assert.ifError(probe.error);
+  assert.equal(probe.status, 0, `${otherRuntime} --version failed (${probe.signal ?? probe.status})`);
   const db = await sandbox();
   try {
     const store = await db.open();

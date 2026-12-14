@@ -1,7 +1,7 @@
 import { invalidBodyResponse, identityRequiredResponse } from '../shared/response.ts';
 import type { Response } from 'express';
 import type { HttpResponse } from '../../../src/core/types.ts';
-import { CONSENT_SECURITY_HEADERS } from '../shared/constants.ts';
+import { CONSENT_PRIVACY_HEADERS, CSP_HEADER, DEFAULT_CONSENT_CSP } from '../shared/constants.ts';
 import { responseClosed } from './validation.ts';
 
 export function send(response: Response, result: HttpResponse): void {
@@ -19,5 +19,6 @@ export function identityRequired(response: Response): void {
 }
 
 export function consentHeaders(response: Response): void {
-  for (const [name, value] of Object.entries(CONSENT_SECURITY_HEADERS)) response.setHeader(name, value);
+  for (const [name, value] of Object.entries(CONSENT_PRIVACY_HEADERS)) response.setHeader(name, value);
+  if (!response.hasHeader(CSP_HEADER)) response.setHeader(CSP_HEADER, DEFAULT_CONSENT_CSP);
 }
