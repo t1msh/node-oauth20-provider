@@ -14,14 +14,14 @@ for the verification and publication process.
 
 ## Try the release candidate
 
-Install the reviewed archive in a separate application. The archive includes
+Install the release candidate by its exact version. The package includes
 ES modules and TypeScript declarations. The core, Fetch, Memory and SQLite
 work without extra packages on Node.js 24.12+ or Bun 1.3.10+.
 
 ```sh
-npm install ./oauth20-provider-1.0.0-rc.1.tgz
+npm install oauth20-provider@1.0.0-rc.1
 # With Bun
-bun add ./oauth20-provider-1.0.0-rc.1.tgz
+bun add oauth20-provider@1.0.0-rc.1
 ```
 
 ```ts

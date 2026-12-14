@@ -1,7 +1,10 @@
 {
   "name": "oauth20-provider",
   "version": "1.0.0-rc.1",
-  "private": true,
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "tag": "next"
+  },
   "description": "TypeScript OAuth 2.0 authorization server for Node.js and Bun with PKCE, Device Flow, DPoP and rotating refresh tokens",
   "keywords": ["oauth2", "authorization-server", "pkce", "dpop", "device-flow", "typescript", "bun"],
   "homepage": "https://github.com/t1msh/node-oauth20-provider#readme",

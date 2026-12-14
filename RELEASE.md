@@ -1,8 +1,8 @@
 # Releasing oauth20-provider
 
-The current candidate is `1.0.0-rc.1`. The source package remains private
-during review. The default release workflow builds and tests an archive.
-Publishing requires a separate explicit choice on a publishable commit.
+The current candidate is `1.0.0-rc.1`. Its npm publication tag is `next`.
+By default the release workflow builds and tests an archive. Publishing
+requires enabling the publish input and approving the `npm` environment.
 
 ## Local verification
 
@@ -79,8 +79,9 @@ Stable releases and promotion to `latest` are separate decisions.
   `node-oauth20-provider`, workflow filename `release.yml` and environment
   `npm`. Use a GitHub-hosted runner with Node 26 and npm 11.5.1 or later.
 - Check `npm view oauth20-provider versions dist-tags --json`. Choose an unused
-  prerelease version. Remove `private: true` in the reviewed release commit,
-  update the package and lockfile together, and merge that commit into `master`.
+  prerelease version. Check that `publishConfig.tag` is `next` and that the
+  package is publishable. Keep the package and lockfile versions in sync
+  and use the reviewed release commit on `master`.
   Repeat verification whenever the package changes.
 - Dispatch **Prepare release candidate** on `master` with the exact version and
   `publish` enabled. Review the artifact from **this run** and its SHA-512
