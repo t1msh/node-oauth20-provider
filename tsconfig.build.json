@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".", "outDir": "./dist", "declaration": true,
+    "sourceMap": true, "inlineSources": false
+  },
+  "include": ["src/**/*.ts", "adapters/**/*.ts", "testing/**/*.ts"],
+  "exclude": ["adapters/**/*.test.ts", "adapters/**/test-fixtures.ts"]
+}

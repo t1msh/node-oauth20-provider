@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.build.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../dist/examples",
+    "declaration": false,
+    "declarationMap": false,
+    "paths": {}
+  },
+  "include": ["express/**/*.ts", "fastify/**/*.ts", "hapi/**/*.ts", "fetch/**/*.ts", "device/**/*.ts", "shared/**/*.ts", "custom-storage/**/*.ts"],
+  "exclude": []
+}

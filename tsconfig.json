@@ -1,0 +1,66 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "node"
+    ],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "rewriteRelativeImportExtensions": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "paths": {
+      "oauth20-provider": [
+        "./src/index.ts"
+      ],
+      "oauth20-provider/express": [
+        "./adapters/http/express/index.ts"
+      ],
+      "oauth20-provider/hapi": [
+        "./adapters/http/hapi/index.ts"
+      ],
+      "oauth20-provider/fastify": [
+        "./adapters/http/fastify/index.ts"
+      ],
+      "oauth20-provider/memory": [
+        "./adapters/storage/memory/store.ts"
+      ],
+      "oauth20-provider/sqlite": [
+        "./adapters/storage/sqlite/store.ts"
+      ],
+      "oauth20-provider/storage": [
+        "./src/storage/index.ts"
+      ],
+      "oauth20-provider/testing": [
+        "./testing/index.ts"
+      ],
+      "oauth20-provider/fetch": [
+        "./adapters/http/fetch/index.ts"
+      ],
+      "oauth20-provider/postgres": [
+        "./adapters/storage/postgres/store.ts"
+      ],
+      "oauth20-provider/redis": [
+        "./adapters/storage/redis/store.ts"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "adapters/**/*.ts",
+    "testing/**/*.ts",
+    "tests/**/*.ts",
+    "examples/**/*.ts",
+    "scripts/**/*.ts"
+  ]
+}

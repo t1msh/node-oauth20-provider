@@ -1,0 +1,5 @@
+export const DEFAULT_SQLITE_BUSY_TIMEOUT_MS = 5_000;
+export const MAX_SQLITE_BUSY_TIMEOUT_MS = 60_000;
+export const SQLITE_SCHEMA_VERSION = 1;
+export const NEW_DATABASE_FILE_MODE = 0o600;
+export const SQLITE_MEMORY_FILENAME = ':memory:';
