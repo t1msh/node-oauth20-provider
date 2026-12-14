@@ -244,7 +244,11 @@ factory checks the enabled capabilities during setup.
 - With refresh rotation enabled, either management endpoint additionally
   requires `findActiveRefreshToken(tokenHash, operation?)`. Exclude consumed
   records and revoked grants in one consistent lookup. The core checks the
-  returned digest, issuer, tenant, resource, token lifetime and family deadline.
+  returned digest, issuer, tenant, token lifetime and family deadline.
+  Return the full original audience list even after an API is removed.
+  Introspection requires permission for every target. Owner revocation needs
+  at least one target still configured on the server. Keep the stored proof
+  binding intact across DPoP policy changes.
   Keep `findRefreshToken` available for replay detection, including consumed
   predecessors. Introspection never consumes a token or triggers replay.
 - For an access-only service, introspection uses `findAccessToken` directly.

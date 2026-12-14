@@ -29,7 +29,7 @@ export interface ClockSource {
 }
 
 export interface IntrospectionOptions {
-  /** Confidential resource clients allowed to inspect this server's tokens in their tenant. */
+  /** Confidential clients allowed to inspect tokens in their tenant, subject to Client.resources. */
   readonly clientIds: readonly string[];
 }
 

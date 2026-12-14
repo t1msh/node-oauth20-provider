@@ -8,7 +8,7 @@ import { authenticateRegisteredClient } from '../token/authenticate-client.ts';
 import { validateTokenMethod } from '../token/validation.ts';
 import type { HandlerParameters } from '../runtime/contracts.ts';
 import type { GrantKey, HttpResponse, TokenRequest } from '../types.ts';
-import { lookupToken } from './lookup.ts';
+import { lookupForIntrospection, lookupForRevocation } from './lookup.ts';
 
 type ManagementRequest = HandlerParameters<TokenRequest>;
 type Endpoint = 'introspect' | 'revoke';
@@ -28,12 +28,12 @@ async function authenticate({ request, execution }: ManagementRequest, endpoint:
   if (endpoint === 'introspect' && !execution.configuration.introspectionClients.includes(client.id)) {
     throw new OAuthError('invalid_client');
   }
-  const found = await lookupToken(execution, token, parameters.get('token_type_hint'));
-  return { client, found };
+  return { client, token, hint: parameters.get('token_type_hint') };
 }
 
 export async function handleIntrospection(input: ManagementRequest): Promise<HttpResponse> {
-  const { found } = await authenticate(input, 'introspect');
+  const { client, token, hint } = await authenticate(input, 'introspect');
+  const found = await lookupForIntrospection(input.execution, client, token, hint);
   if (!found) return response(200, { active: false });
   const { record, kind } = found;
   // Whitelist claims. Storage hashes, family identifiers and request attributes stay private.
@@ -53,9 +53,10 @@ export async function handleIntrospection(input: ManagementRequest): Promise<Htt
 
 export async function handleRevocation(input: ManagementRequest): Promise<HttpResponse> {
   const { execution } = input;
-  const { client, found } = await authenticate(input, 'revoke');
+  const { client, token, hint } = await authenticate(input, 'revoke');
+  const found = await lookupForRevocation(execution, client, token, hint);
   // RFC 7009 gives unknown and already inactive tokens the same response as a successful revoke.
-  if (!found || found.record.clientId !== client.id) return response(200, {});
+  if (!found) return response(200, {});
   const { record } = found;
   const key: GrantKey = {
     grantId: record.grantId, clientId: client.id,

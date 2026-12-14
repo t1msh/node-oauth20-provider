@@ -5,6 +5,7 @@ import { handleIntrospection, handleRevocation, managementError } from './manage
 import { createTelemetry } from './telemetry.ts';
 import { createServerClock } from './runtime/clock.ts';
 import { resolveServerConfiguration } from './runtime/configuration.ts';
+import { snapshotOptions } from './runtime/options.ts';
 import { ServerRuntime } from './runtime/executor.ts';
 import { handleAuthorization, handleDecision, handleReady } from './runtime/authorization-handlers.ts';
 import { TokenEndpointHandler } from './token/endpoint.ts';
@@ -17,7 +18,8 @@ import type { AuthorizationDecisionRequest, AuthorizationRequest, AuthorizationR
 export function createAuthorizationServer<T extends AuthorizationServerOptions>(
   options: T & ExtensionRequirements<T>,
 ): AuthorizationServer;
-export function createAuthorizationServer(options: AuthorizationServerOptions): AuthorizationServer {
+export function createAuthorizationServer(input: AuthorizationServerOptions): AuthorizationServer {
+  const options = snapshotOptions(input);
   const parameters: RuntimeParameters = { options, configuration: resolveServerConfiguration(options),
     clock: createServerClock(options.clock ?? Date.now), telemetry: createTelemetry(options.logger) };
   const runtime = new ServerRuntime(parameters);

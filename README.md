@@ -259,6 +259,9 @@ if it is among several approved targets. A refresh family retains all approved
 targets and can switch between them. The server checks the current registration
 again. Unknown or unapproved targets fail with `invalid_target`. Set the
 expected `resource` explicitly when authenticating for a secondary API.
+An API that calls introspection must also list its permitted targets in
+`Client.resources`. Omit the list for the default API only, or set `[]` to
+allow no targets.
 
 ## DPoP
 
@@ -281,6 +284,11 @@ The [example signer](examples/device/proof.ts) generates a fresh proof for each 
   `jti` pair can be used once. The proof age limit defaults to 60 seconds
   (maximum 300), with five seconds of future clock skew. This profile uses
   timestamp and replay checks without server-issued nonces.
+
+Introspection follows the current proof policy. Requiring DPoP makes earlier
+Bearer access tokens inactive. Disabling DPoP makes bound tokens inactive.
+An unbound refresh token can still be exchanged with a valid proof when
+DPoP becomes mandatory. The owner can revoke tokens under either policy.
 
 See [RFC 9449](https://www.rfc-editor.org/rfc/rfc9449.html) for the protocol
 and [storage requirements](STORAGE.md#device-and-proof-storage) for custom stores.
@@ -336,8 +344,10 @@ Send `token` and optionally `token_type_hint=access_token` or
 supported token types. Use HTTPS for public routes. Keep issuer and tenant
 configuration under host control.
 
-- Revocation checks client ownership and revokes the whole grant, including
-  linked access and refresh tokens. Public clients registered with `none` send
+- Revocation checks client ownership, issuer and tenant and revokes the whole
+  grant, including linked access and refresh tokens. After removing an API,
+  the owner can still revoke a refresh token if the server retains at least
+  one of its approved targets. Public clients registered with `none` send
   `client_id`. Confidential clients authenticate with a registered secret
   method. A successful request, unknown token or already inactive token returns
   HTTP 200. Tokens belonging to another client are ignored without disclosing
@@ -346,7 +356,10 @@ configuration under host control.
   through the configured client repository and secret verifier. Use a dedicated
   registration with no issuance grants for an API that only needs inspection.
   The allowlist applies within each trusted tenant. Invalid credentials or an
-  unlisted caller return HTTP 401. Inactive, expired, revoked, consumed or
+  unlisted caller return HTTP 401. Both the server and the caller must allow
+  the access token's audience or **every** audience of a refresh token.
+  Insufficient audience access returns only `{"active":false}`.
+  Inactive, expired, revoked, consumed or
   out-of-bound tokens return only `{"active":false}`. Active responses contain
   `client_id`, `aud`, `iat` and `exp` in epoch seconds, plus available `scope`,
   `sub`, `iss` and `token_type`. Resource services must require `active: true`,
@@ -439,7 +452,11 @@ optional peer dependencies. Express TypeScript applications also need
 `@types/express`. See [FRAMEWORKS.md](FRAMEWORKS.md) for native route and Bearer
 integration, consent hooks, body handling and runnable examples.
 
-`createAuthorizationServer` accepts:
+`createAuthorizationServer` captures grant settings at construction.
+Create a new server to change them. Requests use the supplied policy,
+client repository and store to evaluate current permissions and credentials.
+
+The factory accepts the following options.
 
 - `clients.findClient(id, context, operation)`: async lookup returning a normalized `Client`.
 - `authenticateClient(client, secret, context, operation)`: async verification against the

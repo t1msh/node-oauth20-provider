@@ -1,3 +1,4 @@
+import { OAuthError } from '../errors.ts';
 import { scopes } from '../internal.ts';
 import { tokenResponse } from './response.ts';
 import { validateClientScopes, validatePolicyScopes } from './validation.ts';
@@ -10,6 +11,7 @@ function createPolicyInput(input: ClientScopeParameters, granted: readonly strin
 }
 
 export async function issueClientCredentials(input: ClientCredentialsParameters): Promise<HttpResponse> {
+  if (input.client.type !== 'confidential') throw new OAuthError('unauthorized_client');
   let granted = input.requested ?? input.client.defaultScopes ?? [];
   validateClientScopes(input.client, granted);
   if (input.options.policy?.authorizeClientCredentials) {

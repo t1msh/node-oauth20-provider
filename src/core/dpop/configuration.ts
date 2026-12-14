@@ -8,6 +8,11 @@ export interface DPoPConfiguration {
   readonly tokenUrl: string;
 }
 
+/** Resource authentication and introspection must agree after a change of proof policy. */
+export function acceptsAccessScheme(config: DPoPConfiguration | undefined, bound: boolean): boolean {
+  return bound ? config !== undefined : !config?.required;
+}
+
 export function dpopConfiguration(options: AuthorizationServerOptions, tokenPath: string): DPoPConfiguration | undefined {
   const { dpop, store, issuer } = options;
   if (dpop === undefined) return undefined;

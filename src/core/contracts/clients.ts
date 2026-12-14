@@ -10,6 +10,7 @@ export interface Client {
   readonly scopes: readonly string[];
   readonly defaultScopes?: readonly string[];
   readonly authenticationMethods: readonly ClientAuthenticationMethod[];
+  /** Audiences allowed for issuance and introspection. Omission permits only the server default. */
   readonly resources?: readonly string[];
   readonly requireDPoP?: boolean;
   readonly redirectUris?: readonly string[];

@@ -183,3 +183,20 @@ export function deferred<T>() {
 }
 
 export function delay(milliseconds: number): Promise<void> { return new Promise(resolve => setTimeout(resolve, milliseconds)); }
+
+/** Bound test waits independently of the adapter deadline, including after releasing a write. */
+export async function within<T>(stage: Promise<T>, name: string, timeoutMs = 2_000): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>(function start(_resolve, reject) {
+    timer = setTimeout(function expired() { reject(new Error('Timed out waiting for ' + name)); }, timeoutMs);
+  });
+  try { return await Promise.race([stage, deadline]); }
+  finally { clearTimeout(timer); }
+}
+
+/** Report an early response or request failure immediately while waiting for a hook. */
+export function waitForStage<T>(stage: Promise<T>, request: Promise<unknown>, name: string,
+  timeoutMs?: number): Promise<T> {
+  function ended(): never { throw new Error('Request ended before ' + name); }
+  return within(Promise.race([stage, request.then(ended)]), name, timeoutMs);
+}

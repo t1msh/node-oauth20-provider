@@ -1,3 +1,4 @@
+import { acceptsAccessScheme } from '../dpop/configuration.ts';
 import { proofHeader, verifyProof } from '../dpop/proof.ts';
 import { OAuthError, MissingCredentialsError, DPoPResourceError } from '../errors.ts';
 import { hash, scopes } from '../internal.ts';
@@ -24,8 +25,10 @@ export async function authenticateBearer({ request, execution }: HandlerParamete
   validateCredentialTransport(request.query);
   const authorization = header(request.headers, 'authorization');
   const bound = authorization && DPOP_AUTHENTICATION_PATTERN.exec(authorization)?.[1];
-  if (bound && !execution.configuration.dpop) throw new OAuthError('invalid_request');
-  if (!bound && execution.configuration.dpop?.required) throw new DPoPResourceError('invalid_token');
+  if (!acceptsAccessScheme(execution.configuration.dpop, !!bound)) {
+    if (bound) throw new OAuthError('invalid_request');
+    throw new DPoPResourceError('invalid_token');
+  }
   try {
     return await authenticateCredential({ request, execution }, bound || parseBearerCredential(authorization), !!bound);
   } catch (error) {

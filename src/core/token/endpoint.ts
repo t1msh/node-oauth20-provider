@@ -1,4 +1,5 @@
 import { tokenProof } from '../dpop/proof.ts';
+import { OAuthError } from '../errors.ts';
 import { tokenAudience } from '../resources.ts';
 import { DEVICE_GRANT } from '../device/constants.ts';
 import { pollDevice } from '../device/poll.ts';
@@ -32,10 +33,21 @@ export class TokenEndpointHandler {
     validateClientGrant(client, grantType);
     const jkt = await tokenProof(execution, request.headers, client);
     const flows = createFlowRuntime(execution, jkt);
-    if (grantType === DEVICE_GRANT) return pollDevice(execution, client, parameters, flows);
-    if (grantType === 'authorization_code' && flows.authorization) return flows.authorization.redeem(client, parameters, context);
-    if (grantType === 'refresh_token' && flows.refresh) return flows.refresh.redeem(client, parameters, context);
-    return issueClientCredentials({ client, requested, context, resource: tokenAudience(parameters, configuration, client),
-      options, flows, clock: execution.clock });
+    // Missing handlers must never turn a user grant into a service credential.
+    switch (grantType) {
+      case 'client_credentials':
+        return issueClientCredentials({ client, requested, context, resource: tokenAudience(parameters, configuration, client),
+          options, flows, clock: execution.clock });
+      case 'authorization_code':
+        if (!flows.authorization) throw new OAuthError('unsupported_grant_type');
+        return flows.authorization.redeem(client, parameters, context);
+      case 'refresh_token':
+        if (!flows.refresh) throw new OAuthError('unsupported_grant_type');
+        return flows.refresh.redeem(client, parameters, context);
+      case DEVICE_GRANT:
+        return pollDevice(execution, client, parameters, flows);
+      default:
+        throw new OAuthError('unsupported_grant_type');
+    }
   }
 }
