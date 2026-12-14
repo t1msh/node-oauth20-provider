@@ -1,12 +1,35 @@
-# NodeJS
+# Local credentials and environment settings
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+
+# Local data and temporary files
+*.log
+*.db
+*.db-shm
+*.db-wal
+*.bak
+*.tmp
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Node.js and build output
 node_modules
-npm-debug.log
+dist/
+release/
+coverage/
+*.tgz
 
 # OS Files
 .DS_Store
-
-# Vagrant
-.vagrant
 
 # JetBrains IDEs
 .idea

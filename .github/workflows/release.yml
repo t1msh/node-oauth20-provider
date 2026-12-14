@@ -1,0 +1,115 @@
+name: Prepare release candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_version:
+        description: Exact package version to check
+        type: string
+        required: true
+        default: 1.0.0-rc.1
+      publish:
+        description: Publish a reviewed public prerelease to npm with the next tag
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-candidate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Build candidate and check dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      artifact: ${{ steps.pack.outputs.artifact }}
+      filename: ${{ steps.pack.outputs.filename }}
+      sha512: ${{ steps.pack.outputs.sha512 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Validate release settings before building
+        env:
+          EXPECTED_VERSION: ${{ inputs.expected_version }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+          assert.equal(pkg.name, 'oauth20-provider');
+          assert.equal(pkg.version, process.env.EXPECTED_VERSION);
+          if (process.env.PUBLISH === 'true') {
+            assert.equal(process.env.GITHUB_REPOSITORY, 't1msh/node-oauth20-provider');
+            assert.equal(process.env.GITHUB_REF, 'refs/heads/master');
+            assert.ok(!pkg.private, 'The reviewed commit must explicitly allow publication');
+            assert.match(pkg.version, /^\d+\.\d+\.\d+-[0-9A-Za-z.-]+$/, 'Only prereleases may use this workflow');
+          }
+          NODE
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=low
+      - name: Pack once and record the archive digest
+        id: pack
+        run: |
+          mkdir -p release
+          npm pack --json --pack-destination release > release/pack.json
+          archive="$(node scripts/check-package.ts release/pack.json)"
+          npm publish "$archive" --dry-run --ignore-scripts --access public --tag next --registry=https://registry.npmjs.org/
+          printf 'artifact=oauth20-provider-%s-%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          printf 'filename=%s\n' "$(basename "$archive")" >> "$GITHUB_OUTPUT"
+          printf 'sha512=%s\n' "$(sha512sum "$archive" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          sha512sum "$archive" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the candidate for verification
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ steps.pack.outputs.artifact }}
+          path: |
+            release/*.tgz
+            release/pack.json
+          if-no-files-found: error
+          retention-days: 14
+
+  verify:
+    needs: package
+    uses: ./.github/workflows/ci.yml
+    with:
+      candidate: ${{ needs.package.outputs.artifact }}
+      sha512: ${{ needs.package.outputs.sha512 }}
+
+  publish:
+    name: Publish reviewed archive to npm next
+    needs: [package, verify]
+    if: inputs.publish && github.repository == 't1msh/node-oauth20-provider' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: ${{ needs.package.outputs.artifact }}
+          path: release
+      - name: Verify the SHA-512 digest and publish without rebuilding
+        env:
+          FILENAME: ${{ needs.package.outputs.filename }}
+          SHA512: ${{ needs.package.outputs.sha512 }}
+        run: |
+          archive="./release/$FILENAME"
+          printf '%s  %s\n' "$SHA512" "$archive" | sha512sum --check --strict
+          npm publish "$archive" --ignore-scripts --access public --tag next --provenance --registry=https://registry.npmjs.org/
