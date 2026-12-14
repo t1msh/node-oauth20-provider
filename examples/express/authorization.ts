@@ -34,9 +34,11 @@ function escape(value: string): string {
   return value.replace(/[&<>"']/g, character => entities[character]!);
 }
 function privateResponse(response: Response): void {
+  // No form-action: login and consent submissions end in a redirect to the client,
+  // which browsers check against form-action and would block for another origin.
   response.set({ 'Cache-Control': 'no-store', Pragma: 'no-cache', 'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
-    'Content-Security-Policy': "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" });
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" });
 }
 function failure(response: Response, status: number, description: string): void {
   privateResponse(response);

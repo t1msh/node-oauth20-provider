@@ -27,6 +27,8 @@ export async function fetchFlow(store: ManagedRefreshTokenStore): Promise<void> 
     assert.equal(start.status, 200);
     assert.equal(start.headers.get('cache-control'), 'no-store');
     assert.match(start.headers.get('content-security-policy')!, /frame-ancestors 'none'/);
+    // form-action would block the decision's redirect to a client on another origin.
+    assert.doesNotMatch(start.headers.get('content-security-policy')!, /form-action/);
     const consent = await start.json() as ConsentChallenge;
     assert.equal(consent.kind, 'consent');
     const decision = new URLSearchParams({ transaction_id: consent.transactionId,

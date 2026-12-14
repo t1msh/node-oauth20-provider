@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { access, mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,6 +13,9 @@ import { createSqliteStore } from './store.ts';
 
 const time = 3000;
 const worker = fileURLToPath(new URL('../../../tests/fixtures/sqlite-worker.ts', import.meta.url));
+// The cross-runtime race needs the other runtime on PATH; CI installs both.
+const otherRuntime = process.versions.bun ? 'node' : 'bun';
+const crossRuntimeTest = spawnSync(otherRuntime, ['--version'], { stdio: 'ignore' }).status === 0 ? test : test.skip;
 function transaction(change: Partial<AuthorizationTransaction> = {}): AuthorizationTransaction {
   return { transactionHash: 'transaction', version: 'transaction-version', csrfHash: 'csrf-hash',
     sessionHash: 'session-hash', subjectId: 'alice', clientId: 'client', tenantId: 'tenant',
@@ -84,7 +87,7 @@ async function race(directory: string, filename: string, work: Work[], crossRunt
       const inputFile = join(directory, 'work-' + index + '-' + crypto.randomUUID() + '.json');
       const readyFile = inputFile + '.ready';
       await writeFile(inputFile, JSON.stringify(item));
-      const binary = index === 1 && crossRuntime ? (process.versions.bun ? 'node' : 'bun') : process.execPath;
+      const binary = index === 1 && crossRuntime ? otherRuntime : process.execPath;
       const child = spawn(binary, [worker, filename, readyFile, releaseFile, inputFile], { stdio: ['ignore', 'pipe', 'pipe'] });
       let stdout = ''; let stderr = '';
       child.stdout.on('data', chunk => { stdout += String(chunk); });
@@ -323,7 +326,7 @@ test('two real processes consume one authorization code and commit replay revoca
   } finally { await db.close(); }
 });
 
-test('Node.js and Bun processes race a refresh rotation against the same SQLite file', async () => {
+crossRuntimeTest('Node.js and Bun processes race a refresh rotation against the same SQLite file', async () => {
   const db = await sandbox();
   try {
     const store = await db.open();

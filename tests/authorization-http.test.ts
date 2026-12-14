@@ -88,7 +88,10 @@ async function fixture(loginEnabled = true) {
       assert.equal(response.status, 200);
       assert.equal(response.headers.get('cache-control'), 'no-store');
       assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
-      assert.match(response.headers.get('content-security-policy') ?? '', /form-action 'self'/);
+      const policy = response.headers.get('content-security-policy') ?? '';
+      assert.match(policy, /frame-ancestors 'none'/);
+      // Browsers apply form-action to the decision's redirect, which leads to the client's origin.
+      assert.doesNotMatch(policy, /form-action/);
       const html = await response.text();
       assert.deepEqual([...html.matchAll(/type="hidden" name="([^"]+)"/g)].map(match => match[1]), ['transaction_id', 'csrf_token']);
       return { transaction_id: hidden(html, 'transaction_id'), csrf_token: hidden(html, 'csrf_token') };
